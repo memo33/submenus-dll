@@ -122,7 +122,7 @@ bool Categorization::belongsToSubmenu(cISCPropertyHolder* propHolder, uint32_t s
 			case passengerRailSubmenuId: return hasOg(OgRail) && hasOg(OgPassengerRail) && !hasOg(OgMonorail) && !hasOg(OgBteHybridRailway) && !hasOg(OgAirport) && !hasOg(OgSeaport) && !hasOg(OgLightrail);
 			case monorailSubmenuId:      return hasOg(OgRail) && hasOg(OgMonorail) && !hasOg(OgPassengerRail) && !hasOg(OgBteHybridRailway) && !hasOg(OgAirport) && !hasOg(OgSeaport) && !hasOg(OgLightrail);
 			case hybridRailwaySubmenuId: return hasOg(OgRail) && ((hasOg(OgMonorail) && hasOg(OgPassengerRail)) || hasOg(OgBteHybridRailway)) && !hasOg(OgAirport) && !hasOg(OgSeaport) && !hasOg(OgLightrail);
-			case yardsSubmenuId: return hasOg(OgRail) && !hasOg(OgPassengerRail) && !hasOg(OgFreightRail) && !hasOg(OgMonorail) && !hasOg(OgAirport) && !hasOg(OgSeaport);
+			case yardsSubmenuId: return hasOg(OgRail) && !hasOg(OgPassengerRail) && !hasOg(OgFreightRail) && !hasOg(OgMonorail) && !hasOg(OgAirport) && !hasOg(OgSeaport) && !hasOg(OgBus) && !hasOg(OgSubway) && !hasOg(OgLightrail);
 
 			case busSubmenuId: return hasOg(OgMiscTransit) && hasOg(OgBus) && !hasOg(OgSubway) && !hasOg(OgLightrail) && !hasOg(OgPassengerRail) && !hasOg(OgMonorail) && !hasOg(OgAirport) && !hasOg(OgSeaport);
 			case subwaySubmenuId: return hasOg(OgMiscTransit) && hasOg(OgSubway) && !hasOg(OgLightrail) && !hasOg(OgPassengerRail) && !hasOg(OgMonorail) && !hasOg(OgAirport) && !hasOg(OgSeaport) && !propHolder->HasProperty(capacitySatisfiedPropId);
