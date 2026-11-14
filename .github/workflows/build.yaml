@@ -1,0 +1,32 @@
+name: CI/CD
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    uses: memo33/sc4-dll-actions/.github/workflows/attested-build.yaml@v1
+    with:
+      build-os: ubuntu-26.04
+      xwin-path: vendor/xwin
+      build-script: |
+        make CLANG=clang-cl-22
+        mkdir build-output
+        cp -p memo.submenus.dll README.md LICENSE.txt "Third Party Notices.txt" build-output
+
+        # restore .dat files from earlier release, as these are currently not stored in the source code
+        curl --silent -L --retry 4 --retry-max-time 60 --output "old-submenus.zip" "https://github.com/memo33/submenus-dll/releases/download/2.1.1/submenus-dll-2.1.1.zip"
+        echo "fec7df1d8c0af959f0bd0dc3001631e40d7403b43f682fdabd1a9c1b31d22bd1  old-submenus.zip" | sha256sum --check --status -
+        unzip -d old-submenus old-submenus.zip submenus/**
+        cp -pr old-submenus/submenus build-output/submenus
+
+      build-output: build-output
+      artifact-name: submenus-dll-${{ github.ref_type == 'tag' && github.ref_name || github.sha }}.zip
+      attestation-subject-path: memo.submenus.dll
+      prerelease: ${{ contains(github.ref_name, '-') }}
+    permissions:
+      id-token: write                # for attestation and deployment
+      attestations: write            # for attestation
+      artifact-metadata: write       # for attestation
+      contents: write                # for deploying a release
