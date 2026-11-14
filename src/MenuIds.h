@@ -39,6 +39,8 @@ static constexpr uint32_t conditionalBuildingPropId = 0xea3209f8;
 static constexpr uint32_t hospitalPatientCapacityPropId = 0x69220415;
 static constexpr uint32_t queryExemplarGuidPropId = 0x2a499f85;
 static constexpr uint32_t queryExemplarGuidProp_RadioStation = 0x0A8B9C43;
+static constexpr uint32_t lotResourceKeyPropId = 0xea260589;
+static constexpr uint32_t itemIconPropId = 0x8a2602b8;
 
 static constexpr uint32_t railButtonId = RAIL_BUTTON_ID;
 static constexpr uint32_t miscTransitButtonId = MISCTRANSP_BUTTON_ID;

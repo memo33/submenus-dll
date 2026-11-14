@@ -1260,13 +1260,20 @@ public:
 		}
 
 		auto propHolder = exemplar->AsISCPropertyHolder();
-		PropertyUtil::arrayForeach(propHolder, OCCUPANT_GROUPS_ALT_PROP, &key, [this](uint32_t submenuId) { nonemptySubmenus.insert(submenuId); });
+		uint32_t itemIcon = 0;
+		uint32_t lotResourceKey = 0;
+		propHolder->GetProperty(itemIconPropId, itemIcon);
+		propHolder->GetProperty(lotResourceKeyPropId, lotResourceKey);
 
-		// Auto-filled submenus can be non-empty, despite not having buildings with the corresponding submenu parent property.
-		// TODO Here we could save some cycles by iterating only over the autoPrefilledSubmenus that have not been inserted yet.
-		for (auto&& submenuId : Categorization::autoPrefilledSubmenus) {
-			if (!nonemptySubmenus.contains(submenuId) && categorization.belongsToSubmenu(propHolder, submenuId)) {
-				nonemptySubmenus.insert(submenuId);
+		if (itemIcon != 0 && lotResourceKey != 0) {
+			PropertyUtil::arrayForeach(propHolder, OCCUPANT_GROUPS_ALT_PROP, &key, [this](uint32_t submenuId) { nonemptySubmenus.insert(submenuId); });
+
+			// Auto-filled submenus can be non-empty, despite not having buildings with the corresponding submenu parent property.
+			// TODO Here we could save some cycles by iterating only over the autoPrefilledSubmenus that have not been inserted yet.
+			for (auto&& submenuId : Categorization::autoPrefilledSubmenus) {
+				if (!nonemptySubmenus.contains(submenuId) && categorization.belongsToSubmenu(propHolder, submenuId)) {
+					nonemptySubmenus.insert(submenuId);
+				}
 			}
 		}
 
