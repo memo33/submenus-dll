@@ -102,39 +102,42 @@ bool Categorization::belongsToSubmenu(cISCPropertyHolder* propHolder, uint32_t s
 	}
 	else  // no reachable submenu configured, so try to automatically put building into a submenu using OG or other available data
 	{
-		auto hasOg = [&propHolder](uint32_t og) { return PropertyUtil::arrayContains(propHolder, occupantGroupsPropId, nullptr, og); };
+		auto hasOg = [&propHolder](uint32_t og) constexpr -> bool { return PropertyUtil::arrayContains(propHolder, occupantGroupsPropId, nullptr, og); };
+		auto anyOg = [&hasOg]<typename... Args>(Args... args) constexpr -> bool { return (hasOg(args) || ...); };
+		auto allOg = [&hasOg]<typename... Args>(Args... args) constexpr -> bool { return (hasOg(args) && ...); };
+
 		switch (submenuId)
 		{
-			case cs1SubmenuId: return hasOg(OgLandmark) && hasOg(OgCs1) && propHolder->HasProperty(capacitySatisfiedPropId);
-			case cs2SubmenuId: return hasOg(OgLandmark) && hasOg(OgCs2) && propHolder->HasProperty(capacitySatisfiedPropId);
-			case cs3SubmenuId: return hasOg(OgLandmark) && hasOg(OgCs3) && propHolder->HasProperty(capacitySatisfiedPropId);
-			case co2SubmenuId: return hasOg(OgLandmark) && hasOg(OgCo2) && propHolder->HasProperty(capacitySatisfiedPropId);
-			case co3SubmenuId: return hasOg(OgLandmark) && hasOg(OgCo3) && propHolder->HasProperty(capacitySatisfiedPropId);
-			case iaSubmenuId:  return hasOg(OgLandmark) && hasOg(OgIa)  && propHolder->HasProperty(capacitySatisfiedPropId);
-			case idSubmenuId:  return hasOg(OgLandmark) && hasOg(OgId)  && propHolder->HasProperty(capacitySatisfiedPropId);
-			case imSubmenuId:  return hasOg(OgLandmark) && hasOg(OgIm)  && propHolder->HasProperty(capacitySatisfiedPropId);
-			case ihtSubmenuId: return hasOg(OgLandmark) && hasOg(OgIht) && propHolder->HasProperty(capacitySatisfiedPropId);
-			case r1SubmenuId:  return hasOg(OgLandmark) && hasOg(OgR1)  && propHolder->HasProperty(capacitySatisfiedPropId);
-			case r2SubmenuId:  return hasOg(OgLandmark) && hasOg(OgR2)  && propHolder->HasProperty(capacitySatisfiedPropId);
-			case r3SubmenuId:  return hasOg(OgLandmark) && hasOg(OgR3)  && propHolder->HasProperty(capacitySatisfiedPropId);
+			case cs1SubmenuId: return allOg(OgLandmark, OgCs1) && propHolder->HasProperty(capacitySatisfiedPropId);
+			case cs2SubmenuId: return allOg(OgLandmark, OgCs2) && propHolder->HasProperty(capacitySatisfiedPropId);
+			case cs3SubmenuId: return allOg(OgLandmark, OgCs3) && propHolder->HasProperty(capacitySatisfiedPropId);
+			case co2SubmenuId: return allOg(OgLandmark, OgCo2) && propHolder->HasProperty(capacitySatisfiedPropId);
+			case co3SubmenuId: return allOg(OgLandmark, OgCo3) && propHolder->HasProperty(capacitySatisfiedPropId);
+			case iaSubmenuId:  return allOg(OgLandmark, OgIa)  && propHolder->HasProperty(capacitySatisfiedPropId);
+			case idSubmenuId:  return allOg(OgLandmark, OgId)  && propHolder->HasProperty(capacitySatisfiedPropId);
+			case imSubmenuId:  return allOg(OgLandmark, OgIm)  && propHolder->HasProperty(capacitySatisfiedPropId);
+			case ihtSubmenuId: return allOg(OgLandmark, OgIht) && propHolder->HasProperty(capacitySatisfiedPropId);
+			case r1SubmenuId:  return allOg(OgLandmark, OgR1)  && propHolder->HasProperty(capacitySatisfiedPropId);
+			case r2SubmenuId:  return allOg(OgLandmark, OgR2)  && propHolder->HasProperty(capacitySatisfiedPropId);
+			case r3SubmenuId:  return allOg(OgLandmark, OgR3)  && propHolder->HasProperty(capacitySatisfiedPropId);
 
-			case freightRailSubmenuId:   return hasOg(OgRail) && hasOg(OgFreightRail)                         && !hasOg(OgAirport) && !hasOg(OgSeaport);
-			case passengerRailSubmenuId: return hasOg(OgRail) && hasOg(OgPassengerRail) && !hasOg(OgMonorail) && !hasOg(OgBteHybridRailway) && !hasOg(OgAirport) && !hasOg(OgSeaport) && !hasOg(OgLightrail);
-			case monorailSubmenuId:      return hasOg(OgRail) && hasOg(OgMonorail) && !hasOg(OgPassengerRail) && !hasOg(OgBteHybridRailway) && !hasOg(OgAirport) && !hasOg(OgSeaport) && !hasOg(OgLightrail);
-			case hybridRailwaySubmenuId: return hasOg(OgRail) && ((hasOg(OgMonorail) && hasOg(OgPassengerRail)) || hasOg(OgBteHybridRailway)) && !hasOg(OgAirport) && !hasOg(OgSeaport) && !hasOg(OgLightrail);
-			case yardsSubmenuId: return hasOg(OgRail) && !hasOg(OgPassengerRail) && !hasOg(OgFreightRail) && !hasOg(OgMonorail) && !hasOg(OgAirport) && !hasOg(OgSeaport) && !hasOg(OgBus) && !hasOg(OgSubway) && !hasOg(OgLightrail);
+			case freightRailSubmenuId:   return allOg(OgRail, OgFreightRail) && !anyOg(OgAirport, OgSeaport);
+			case passengerRailSubmenuId: return allOg(OgRail, OgPassengerRail) && !anyOg(OgMonorail, OgBteHybridRailway, OgAirport, OgSeaport, OgLightrail);
+			case monorailSubmenuId:      return allOg(OgRail, OgMonorail) && !anyOg(OgPassengerRail, OgBteHybridRailway, OgAirport, OgSeaport, OgLightrail);
+			case hybridRailwaySubmenuId: return hasOg(OgRail) && (allOg(OgMonorail, OgPassengerRail) || hasOg(OgBteHybridRailway)) && !anyOg(OgAirport, OgSeaport, OgLightrail);
+			case yardsSubmenuId:         return hasOg(OgRail) && !anyOg(OgPassengerRail, OgFreightRail, OgMonorail, OgAirport, OgSeaport, OgBus, OgSubway, OgLightrail);
 
-			case busSubmenuId: return hasOg(OgMiscTransit) && hasOg(OgBus) && !hasOg(OgSubway) && !hasOg(OgLightrail) && !hasOg(OgPassengerRail) && !hasOg(OgMonorail) && !hasOg(OgAirport) && !hasOg(OgSeaport);
-			case subwaySubmenuId: return hasOg(OgMiscTransit) && hasOg(OgSubway) && !hasOg(OgLightrail) && !hasOg(OgPassengerRail) && !hasOg(OgMonorail) && !hasOg(OgAirport) && !hasOg(OgSeaport) && !propHolder->HasProperty(capacitySatisfiedPropId);
-			case elRailSubmenuId: return hasOg(OgMiscTransit) && hasOg(OgLightrail) && !isHeightBelow(propHolder, 15.5) && !hasOg(OgBteGlr) && !hasOg(OgPassengerRail) && !hasOg(OgMonorail) && !hasOg(OgAirport) && !hasOg(OgSeaport);
-			case glrSubmenuId: return hasOg(OgMiscTransit) && ((hasOg(OgLightrail) && isHeightBelow(propHolder, 15.5)) || hasOg(OgBteGlr)) && !hasOg(OgPassengerRail) && !hasOg(OgMonorail) && !hasOg(OgAirport) && !hasOg(OgSeaport);
-			case multiModalStationsSubmenuId: return (hasOg(OgRail) || hasOg(OgMiscTransit)) && hasOg(OgLightrail) && (hasOg(OgPassengerRail) || hasOg(OgMonorail)) && !hasOg(OgAirport) && !hasOg(OgSeaport);
+			case busSubmenuId: return allOg(OgMiscTransit, OgBus) && !anyOg(OgSubway, OgLightrail, OgPassengerRail, OgMonorail, OgAirport, OgSeaport);
+			case subwaySubmenuId: return allOg(OgMiscTransit, OgSubway) && !anyOg(OgLightrail, OgPassengerRail, OgMonorail, OgAirport, OgSeaport) && !propHolder->HasProperty(capacitySatisfiedPropId);
+			case elRailSubmenuId: return allOg(OgMiscTransit, OgLightrail) && !isHeightBelow(propHolder, 15.5) && !anyOg(OgBteGlr, OgPassengerRail, OgMonorail, OgAirport, OgSeaport);
+			case glrSubmenuId: return hasOg(OgMiscTransit) && ((hasOg(OgLightrail) && isHeightBelow(propHolder, 15.5)) || hasOg(OgBteGlr)) && !anyOg(OgPassengerRail, OgMonorail, OgAirport, OgSeaport);
+			case multiModalStationsSubmenuId: return anyOg(OgRail, OgMiscTransit) && hasOg(OgLightrail) && anyOg(OgPassengerRail, OgMonorail) && !anyOg(OgAirport, OgSeaport);
 			// case parkingSubmenuId:  // no auto-categorization
 
-			case portFerrySubmenuId: return hasOg(OgWaterTransit) && (hasOg(OgPassengerFerry) || hasOg(OgCarFerry) || hasOg(OgSeaport)) && !hasOg(OgAirport);
-			case canalSubmenuId:  return (hasOg(OgWaterTransit) || hasOg(OgPark)) && (hasOg(OgBteInlandWaterways) || hasOg(OgSgWaterway));
+			case portFerrySubmenuId: return hasOg(OgWaterTransit) && anyOg(OgPassengerFerry, OgCarFerry, OgSeaport) && !hasOg(OgAirport);
+			case canalSubmenuId:  return anyOg(OgWaterTransit, OgPark) && anyOg(OgBteInlandWaterways, OgSgWaterway);
 			// case seawallSubmenuId:  // no auto-categorization
-			case waterfrontSubmenuId: return hasOg(OgWaterTransit) && hasOg(OgBteWaterfront) && !hasOg(OgBteInlandWaterways) && !hasOg(OgSgWaterway) && !(hasOg(OgPassengerFerry) || hasOg(OgCarFerry) || hasOg(OgSeaport));
+			case waterfrontSubmenuId: return allOg(OgWaterTransit, OgBteWaterfront) && !anyOg(OgBteInlandWaterways, OgSgWaterway, OgPassengerFerry, OgCarFerry, OgSeaport);
 			// case watercraftSubmenuId:  // no auto-categorization
 
 			case energyDirtySubmenuId:
@@ -157,17 +160,17 @@ bool Categorization::belongsToSubmenu(cISCPropertyHolder* propHolder, uint32_t s
 					PropertyUtil::arrayContains(propHolder, powerPlantTypePropId, nullptr, PowerPlantType::Auxiliary)
 				);
 
-			case policeSmallSubmenuId: return hasOg(OgPolice) && (hasOg(OgPoliceSmall) || hasOg(OgPoliceKiosk)) && !hasOg(OgPoliceBig) && !hasOg(OgPoliceDeluxe);
-			case policeLargeSubmenuId: return hasOg(OgPolice) && hasOg(OgPoliceBig) && !hasOg(OgPoliceDeluxe);
+			case policeSmallSubmenuId:   return hasOg(OgPolice) && anyOg(OgPoliceSmall, OgPoliceKiosk) && !anyOg(OgPoliceBig, OgPoliceDeluxe);
+			case policeLargeSubmenuId:   return hasOg(OgPolice) && hasOg(OgPoliceBig) && !hasOg(OgPoliceDeluxe);
 			case policeDeluxeSubmenuId:  return hasOg(OgPolice) && hasOg(OgPoliceDeluxe);
 
 			case elementarySchoolSubmenuId: return hasOg(OgSchool) && hasOg(OgSchoolElementary);
-			case highSchoolSubmenuId:       return hasOg(OgSchool) && (hasOg(OgSchoolHigh) || hasOg(OgSchoolPrivate));
+			case highSchoolSubmenuId:       return hasOg(OgSchool) && anyOg(OgSchoolHigh, OgSchoolPrivate);
 			case collegeSubmenuId:          return hasOg(OgCollege);
-			case libraryMuseumSubmenuId:    return hasOg(OgLibrary) || hasOg(OgMuseum);
+			case libraryMuseumSubmenuId:    return anyOg(OgLibrary, OgMuseum);
 
-			case healthSmallSubmenuId:  return hasOg(OgHealth) && hasOg(OgHospital) && !hasOg(OgHealthOther) &&  (hasOg(OgClinic) || (!hasOg(OgHealthLarge) && !hasOg(OgAmbulanceMaker)));
-			case healthMediumSubmenuId: return hasOg(OgHealth) && hasOg(OgHospital) && !hasOg(OgHealthOther) && !(hasOg(OgClinic) || (!hasOg(OgHealthLarge) && !hasOg(OgAmbulanceMaker)))
+			case healthSmallSubmenuId:  return allOg(OgHealth, OgHospital) && !hasOg(OgHealthOther) &&  (hasOg(OgClinic) || !anyOg(OgHealthLarge, OgAmbulanceMaker));
+			case healthMediumSubmenuId: return allOg(OgHealth, OgHospital) && !hasOg(OgHealthOther) && !(hasOg(OgClinic) || !anyOg(OgHealthLarge, OgAmbulanceMaker))
 				&& !isPatientCapacityGreaterThan(propHolder, 20000);
 			case healthLargeSubmenuId:  return hasOg(OgHealth) && (
 					(hasOg(OgHealthOther) && PropertyUtil::arrayContains(propHolder, budgetItemDepartmentPropId, nullptr, budgetItemDepartmentProp_HealthCoverage))
@@ -176,14 +179,12 @@ bool Categorization::belongsToSubmenu(cISCPropertyHolder* propHolder, uint32_t s
 
 			case governmentSubmenuId:
 				return PropertyUtil::arrayContains(propHolder, budgetItemDepartmentPropId, nullptr, budgetItemDepartmentProp_GovernmentBuildings)
-					|| hasOg(OgMayorHouse) || hasOg(OgBureaucracy) || hasOg(OgConventionCrowd) || hasOg(OgStockExchange)
+					|| anyOg(OgMayorHouse, OgBureaucracy, OgConventionCrowd, OgStockExchange)
 					|| (hasOg(OgCourthouse) && !hasOg(OgLandmark));  // to exclude US Capitol
-			case religionSubmenuId: return hasOg(OgWorship) || hasOg(OgCemetery) || hasOg(OgBteReligious);
-			case entertainmentSubmenuId: return hasOg(OgStadium) || hasOg(OgOpera) || hasOg(OgNiteClub) || hasOg(OgZoo) || hasOg(OgStateFair)
+			case religionSubmenuId: return anyOg(OgWorship, OgCemetery, OgBteReligious);
+			case entertainmentSubmenuId: return anyOg(OgStadium, OgOpera, OgNiteClub, OgZoo, OgStateFair, OgCasino, OgTvStation, OgSgEntertainment, OgBteCommEntertainment)
 					// || hasOg(OgCommercialCinema) || hasOg(OgCommercialMaxisSimTheatre) || (hasOg(OgCommercialMovie) && !hasOg(OgCommercialDrivein))
-					|| hasOg(OgCasino) || hasOg(OgTvStation)
-					|| PropertyUtil::arrayContains(propHolder, queryExemplarGuidPropId, nullptr, queryExemplarGuidProp_RadioStation)
-					|| hasOg(OgSgEntertainment) || hasOg(OgBteCommEntertainment);
+					|| PropertyUtil::arrayContains(propHolder, queryExemplarGuidPropId, nullptr, queryExemplarGuidProp_RadioStation);
 
 			default: // generic submenu
 				return false;
