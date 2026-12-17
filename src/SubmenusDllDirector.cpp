@@ -178,6 +178,8 @@ static uint32_t CreateCatalogItemList2_InjectPoint = 0x78efac;
 static uint32_t CreateCatalogItemList2_ContinueJump = 0x78efb2;
 static uint32_t CreateCatalogItemList3_InjectPoint = 0x78eff1;
 static uint32_t CreateCatalogItemList3_ContinueJump = 0x78eff6;
+static constexpr uint32_t CreateCatalogItemList4_InjectPoint = 0x78efa1;
+static constexpr uint32_t CreateCatalogItemList4_ContinueJump = 0x78efa6;
 
 static uint32_t InvokeTertiaryMenu_InjectPoint = 0x7eb009;
 static uint32_t InvokeTertiaryMenu_ContinueJump = 0x7eb00e;
@@ -834,6 +836,52 @@ skipSubmenu:
 		itemListIIDs.clear();
 	}
 
+	// The search for item exemplars goes through all the resources in the Plugins, which can take hundreds of milliseconds per menu.
+	// So we cache the result per exemplar group until the city is closed.
+	std::unordered_map<uint32_t, cIGZPersistResourceKeyList*> itemResourceLists = {};
+
+	void clearItemResourceLists(void)
+	{
+		for (auto&& p : itemResourceLists)
+		{
+			p.second->Release();
+		}
+		itemResourceLists.clear();
+	}
+
+	// replaces GetAvailableResourceList for the item exemplars of a catalog
+	uint32_t getItemResourceList(cIGZPersistResourceKeyList** ppResourceList, cIGZPersistResourceKeyFilter* filter, uint32_t itemGid)
+	{
+		if (!itemResourceLists.contains(itemGid)) {
+			cIGZPersistResourceManagerPtr pResMan;
+			cIGZPersistResourceKeyList* pResourceList = nullptr;
+			if (!pResMan || !pResMan->GetAvailableResourceList(&pResourceList, filter) || !pResourceList) {
+				return 0;
+			}
+			itemResourceLists[itemGid] = pResourceList;  // keeps the reference
+		}
+		auto pResourceList = itemResourceLists[itemGid];
+		pResourceList->AddRef();  // the caller releases it
+		*ppResourceList = pResourceList;
+		return 1;
+	}
+
+	// uses the cached list of item exemplars instead of searching all resources again
+	void NAKED_FUN Hook_CreateCatalogItemList4(void)
+	{
+		__asm {
+			// ecx contains the resource manager (this), but we do not need it
+			push dword ptr [esp + 0x5c];  // param_3: item exemplar group
+			push dword ptr [esp + 0x8];  // filter
+			push dword ptr [esp + 0x8];  // ppResourceList
+			call getItemResourceList;  // (cdecl)
+			add esp, 0x14;  // also removes the 2 arguments of the replaced thiscall
+			test eax, eax;
+			push CreateCatalogItemList4_ContinueJump;
+			ret;
+		}
+	}
+
 	// returns true if duplicate item should be discarded
 	bool addToItemList(const uint32_t iid)
 	{
@@ -1188,10 +1236,36 @@ noTransportExtraMatch:  // continue regularly with airport menu branch
 		}
 	}
 
+	void InstallItemListCachePatch(const uint16_t gameVersion)
+	{
+		Logger& logger = Logger::GetInstance();
+
+		try
+		{
+			if (gameVersion != 641)
+			{
+				return;
+			}
+			InstallHook(CreateCatalogItemList4_InjectPoint, Hook_CreateCatalogItemList4);
+
+			logger.WriteLine(
+				LogLevel::Info,
+				"Installed the Menu Item List Cache patch.");
+		}
+		catch (const wil::ResultException& e)
+		{
+			logger.WriteLineFormatted(
+				LogLevel::Error,
+				"Failed to install the Menu Item List Cache patch.\n%s",
+				e.what());
+		}
+	}
+
 	void InstallPatches(const uint16_t gameVersion)
 	{
 		InstallDuplicateIconsPatch(gameVersion);
 		InstallSubmenusPatch(gameVersion);
+		InstallItemListCachePatch(gameVersion);
 	}
 }
 
@@ -1231,6 +1305,7 @@ public:
 		}
 		menuLayerStacks.clear();
 		clearItemListIIDs();
+		clearItemResourceLists();
 	}
 
 	std::unordered_map<uint32_t, std::unordered_set<uint32_t>*> submenuChildren = {};  // maps parent to children
