@@ -7,6 +7,7 @@ Submenus for SimCity 4.
 - enables submenu functionality: This DLL is a dependency for other submenu-compatible plugins.
 - adds more than 50 standard submenus such as Plazas, Green Spaces, Sports and many more.
 - fixes the game's menu rendering issues caused by duplicate or missing menu icons.
+- makes menus open faster with large Plugins folders.
 
 ## System requirements
 
